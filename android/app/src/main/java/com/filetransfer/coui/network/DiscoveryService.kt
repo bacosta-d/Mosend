@@ -93,10 +93,11 @@ class DiscoveryService private constructor(context: Context) {
 
     fun buildDeviceInfo(): DeviceInfo {
         val name = settings.deviceName.let { if (it == "device_name" || it.isBlank()) defaultName() else it }
+        val tablet = appContext.resources.configuration.smallestScreenWidthDp >= 600
         return DeviceInfo(
             id = settings.deviceId,
             name = name,
-            deviceType = DeviceType.PHONE,
+            deviceType = if (tablet) DeviceType.TABLET else DeviceType.PHONE,
             capabilities = listOf(Capability.FILE_TRANSFER, Capability.TEXT_TRANSFER),
             version = "1.0.0",
         )

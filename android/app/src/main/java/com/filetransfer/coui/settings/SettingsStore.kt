@@ -3,6 +3,7 @@ package com.filetransfer.coui.settings
 import android.content.Context
 import android.os.Build
 import com.filetransfer.coui.FileTransferApplication
+import com.filetransfer.coui.model.DeviceType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,6 +28,20 @@ class SettingsStore private constructor(context: Context) {
     val deviceNameFlow: StateFlow<String> = _deviceName.asStateFlow()
     val deviceName: String get() = _deviceName.value
 
+    /** 主题色：blue | purple | pink | green（prism 的四个预设调色板） */
+    private val _accent = MutableStateFlow(
+        prefs.getString(KEY_ACCENT, "blue")?.takeIf { it.isNotBlank() } ?: "blue"
+    )
+    val accentFlow: StateFlow<String> = _accent.asStateFlow()
+    val accentValue: String get() = _accent.value
+
+    /** 主题模式：system 跟随系统 | light 浅色 | dark 深色 */
+    private val _themeMode = MutableStateFlow(
+        prefs.getString(KEY_THEME_MODE, "system")?.takeIf { it.isNotBlank() } ?: "system"
+    )
+    val themeModeFlow: StateFlow<String> = _themeMode.asStateFlow()
+    val themeModeValue: String get() = _themeMode.value
+
     private val _autoAccept = MutableStateFlow(prefs.getBoolean(KEY_AUTO_ACCEPT, false))
     val autoAcceptFlow: StateFlow<Boolean> = _autoAccept.asStateFlow()
     val autoAcceptValue: Boolean get() = _autoAccept.value
@@ -40,6 +55,10 @@ class SettingsStore private constructor(context: Context) {
     val downloadTreeUriFlow: StateFlow<String> = _downloadTreeUri.asStateFlow()
     val downloadTreeUriValue: String get() = _downloadTreeUri.value
 
+    /** 见过的设备类型（id -> DeviceType.name），用来给离线会话画正确的设备图标 */
+    private val _deviceTypes = MutableStateFlow(loadDeviceTypes())
+    val deviceTypesFlow: StateFlow<Map<String, String>> = _deviceTypes.asStateFlow()
+
     private val _knownDevices = MutableStateFlow(
         prefs.getStringSet(KEY_KNOWN_DEVICES, emptySet())?.toSet() ?: emptySet()
     )
@@ -50,6 +69,16 @@ class SettingsStore private constructor(context: Context) {
         if (v.isBlank()) return
         prefs.edit().putString(KEY_DEVICE_NAME, v).apply()
         _deviceName.value = v
+    }
+
+    fun updateAccent(value: String) {
+        prefs.edit().putString(KEY_ACCENT, value).apply()
+        _accent.value = value
+    }
+
+    fun updateThemeMode(mode: String) {
+        prefs.edit().putString(KEY_THEME_MODE, mode).apply()
+        _themeMode.value = mode
     }
 
     fun updateAutoAccept(enabled: Boolean) {
@@ -66,6 +95,28 @@ class SettingsStore private constructor(context: Context) {
         prefs.edit().putString(KEY_DOWNLOAD_TREE_URI, uri).apply()
         _downloadTreeUri.value = uri
     }
+
+    fun rememberDeviceType(deviceId: String, type: String) {
+        if (_deviceTypes.value[deviceId] == type) return
+        val next = _deviceTypes.value + (deviceId to type)
+        prefs.edit()
+            .putStringSet(KEY_DEVICE_TYPES, next.map { "${it.key}=${it.value}" }.toSet())
+            .apply()
+        _deviceTypes.value = next
+    }
+
+    fun deviceTypeOf(deviceId: String): DeviceType? {
+        val raw = _deviceTypes.value[deviceId] ?: return null
+        return runCatching { DeviceType.valueOf(raw) }.getOrNull()
+    }
+
+    private fun loadDeviceTypes(): Map<String, String> =
+        prefs.getStringSet(KEY_DEVICE_TYPES, emptySet()).orEmpty()
+            .mapNotNull { entry ->
+                val i = entry.lastIndexOf('=')
+                if (i <= 0) null else entry.substring(0, i) to entry.substring(i + 1)
+            }
+            .toMap()
 
     fun markKnown(deviceId: String) {
         val next = _knownDevices.value + deviceId
@@ -90,10 +141,13 @@ class SettingsStore private constructor(context: Context) {
     companion object {
         private const val KEY_DEVICE_ID = "device_id"
         private const val KEY_DEVICE_NAME = "device_name"
+        private const val KEY_ACCENT = "accent"
+        private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_AUTO_ACCEPT = "auto_accept"
         private const val KEY_DOWNLOAD_FOLDER = "download_folder"
         private const val KEY_DOWNLOAD_TREE_URI = "download_tree_uri"
         private const val KEY_KNOWN_DEVICES = "known_devices"
+        private const val KEY_DEVICE_TYPES = "device_types"
 
         @Volatile private var INSTANCE: SettingsStore? = null
 

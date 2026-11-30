@@ -1,323 +1,283 @@
 package com.filetransfer.coui.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Devices
+import androidx.compose.material.icons.filled.DevicesOther
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Laptop
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Tablet
 import androidx.compose.material.icons.filled.VideoFile
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.filetransfer.coui.model.Device
 import com.filetransfer.coui.model.DeviceType
-import com.filetransfer.coui.model.TransferDirection
-import com.filetransfer.coui.model.TransferItem
-import com.filetransfer.coui.model.TransferStatus
-import com.filetransfer.coui.ui.glass.glassLite
-import com.filetransfer.coui.ui.theme.AppShapes
-import com.filetransfer.coui.ui.theme.AppTypography
+import io.github.prism.ui.ListInset
+import io.github.prism.ui.LocalPrismColors
+import io.github.prism.ui.LocalPrismSurface
+import io.github.prism.ui.PrismHairline
+import io.github.prism.ui.PrismMetrics
+import io.github.prism.ui.PrismPressable
+import io.github.prism.ui.PrismType
+import io.github.prism.ui.squircle
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-// ------------------------------------------------------------------ 首页汇总
-
+/**
+ * 一行列表内容，度量照 prism 的 list row：左右 16（宽屏 20）、单行 53、双行 62、
+ * leading 24 槽 + 16 间距、发丝线从标题起点画到右内边距。
+ *
+ * 与 PrismListRow 的差别只有两个：支持 [footer]（行内进度条）与长按。
+ */
 @Composable
-fun SummaryBar(deviceCount: Int, activeCount: Int, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.fillMaxWidth().glassLite(24.dp),
-        shape = AppShapes.large,
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-    ) {
+fun MxRow(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    showDivider: Boolean = false,
+    subtitleColor: Color? = null,
+    titleColor: Color? = null,
+    onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
+    footer: (@Composable () -> Unit)? = null,
+) {
+    val colors = LocalPrismColors.current
+    val leadingInset = ListInset.leading()
+    val trailingInset = ListInset.trailing()
+    val textStart = if (leading == null) {
+        leadingInset
+    } else {
+        leadingInset + PrismMetrics.listLeadingSlot + PrismMetrics.listTitleGap
+    }
+    val vertical = if (subtitle == null) PrismMetrics.listRowPadding else PrismMetrics.listTwoLinePadding
+
+    val body: @Composable ColumnScope.() -> Unit = {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(32.dp),
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = PrismMetrics.listRowMinHeight)
+                .padding(
+                    start = leadingInset,
+                    end = trailingInset,
+                    top = vertical,
+                    bottom = vertical,
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SummaryStat(Icons.Filled.Devices, "在线设备", deviceCount.toString())
-            SummaryStat(Icons.Filled.InsertDriveFile, "进行中", activeCount.toString())
-            Spacer(Modifier.weight(1f))
-            Text(
-                text = "局域网直连",
-                style = AppTypography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (leading != null) {
+                Box(Modifier.width(PrismMetrics.listLeadingSlot), contentAlignment = Alignment.CenterStart) {
+                    leading()
+                }
+                Spacer(Modifier.width(PrismMetrics.listTitleGap))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = PrismType.Body,
+                    color = titleColor ?: colors.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (subtitle != null) {
+                    Text(
+                        text = subtitle,
+                        style = PrismType.Subheadline,
+                        color = subtitleColor ?: colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (trailing != null) {
+                Spacer(Modifier.width(8.dp))
+                trailing()
+            }
+        }
+        if (footer != null) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = textStart, end = trailingInset, top = 2.dp, bottom = 8.dp),
+            ) { footer() }
+        }
+        if (showDivider) {
+            Box(Modifier.fillMaxWidth().padding(start = textStart, end = trailingInset)) { PrismHairline() }
+        }
+    }
+
+    if (onClick == null && onLongClick == null) {
+        Column(modifier.fillMaxWidth(), content = body)
+    } else {
+        PrismPressable(
+            shape = RectangleShape,
+            modifier = modifier.fillMaxWidth(),
+            delay = true,
+            onClick = { onClick?.invoke() },
+            onLongClick = onLongClick,
+        ) {
+            Column(Modifier.fillMaxWidth(), content = body)
         }
     }
 }
 
+/** 行内进度条：3 dp，圆角，主色填充在 onSurface 12% 的轨道上。 */
 @Composable
-private fun SummaryStat(icon: ImageVector, label: String, value: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-        Column {
-            Text(value, style = AppTypography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-            Text(label, style = AppTypography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+fun MxProgress(
+    progress: Float,
+    modifier: Modifier = Modifier,
+    color: Color? = null,
+    track: Color? = null,
+) {
+    val colors = LocalPrismColors.current
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(3.dp)
+            .clip(RoundedCornerShape(2.dp))
+            .background(track ?: colors.onSurface.copy(alpha = 0.12f)),
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth(progress.coerceIn(0f, 1f))
+                .fillMaxHeight()
+                .background(color ?: colors.primary),
+        )
     }
 }
 
-// ------------------------------------------------------------------ 设备卡片
-
+/** 一个圆点：8 dp，用于「在线」这类状态，不用文字徽章。 */
 @Composable
-fun DeviceTile(
-    device: Device,
+fun MxDot(color: Color, size: Dp = 8.dp) {
+    Box(Modifier.size(size).clip(CircleShape).background(color))
+}
+
+/** 行尾的短动作文字（取消 / 打开 / 重发）。 */
+@Composable
+fun MxAction(
+    text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    color: Color? = null,
+    enabled: Boolean = true,
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth().clickable(onClick = onClick),
-        shape = AppShapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    val colors = LocalPrismColors.current
+    val ink = color ?: colors.primary
+    PrismPressable(
+        shape = CircleShape,
+        modifier = modifier,
+        enabled = enabled,
+        delay = false,
+        onClick = onClick,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = deviceTypeIcon(device.deviceType),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(26.dp),
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = device.name,
-                        style = AppTypography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    if (device.isOnline) {
-                        Box(Modifier.size(8.dp).background(Color(0xFF2E7D32), CircleShape))
-                    }
-                }
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = "${device.address} · ${deviceTypeLabel(device.deviceType)}",
-                    style = AppTypography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            OnlineBadge(device.isOnline)
-        }
-    }
-}
-
-@Composable
-private fun OnlineBadge(online: Boolean) {
-    val color = if (online) Color(0xFF2E7D32) else MaterialTheme.colorScheme.outline
-    Surface(color = color.copy(alpha = 0.12f), shape = AppShapes.small) {
         Text(
-            text = if (online) "在线" else "离线",
-            style = AppTypography.labelSmall.copy(fontWeight = FontWeight.Medium),
-            color = color,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            text = text,
+            style = PrismType.SubheadlineEmphasized,
+            color = if (enabled) ink else ink.copy(alpha = 0.38f),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
         )
     }
 }
 
-// ------------------------------------------------------------------ 传输卡片
-
+/**
+ * prism 里没有文本输入组件：一个圆角填充块（比所在层高一级）+ 17/22 正文 +
+ * 主色光标，空值时在正文位置放占位字。
+ */
 @Composable
-fun TransferTile(
-    item: TransferItem,
-    onCancel: (() -> Unit)? = null,
-    onOpen: (() -> Unit)? = null,
+fun MxTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
+    placeholder: String = "",
+    enabled: Boolean = true,
+    singleLine: Boolean = true,
+    minHeight: Dp = 44.dp,
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth().glassLite(24.dp),
-        shape = AppShapes.large,
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    val colors = LocalPrismColors.current
+    val fill = LocalPrismSurface.current.next.colorOf(colors)
+    Box(
+        modifier
+            .clip(squircle(12.dp))
+            .background(fill)
+            .heightIn(min = minHeight)
+            .padding(horizontal = 14.dp, vertical = 11.dp),
+        contentAlignment = Alignment.CenterStart,
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(
-                    modifier = Modifier.size(40.dp).background(MaterialTheme.colorScheme.surfaceVariant, AppShapes.medium),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(fileIcon(item.mimeType), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = item.fileName,
-                        style = AppTypography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = "${directionLabel(item.direction)} · ${item.formattedSize} · ${item.deviceName}",
-                        style = AppTypography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                StatusBadge(item.status)
-            }
-
-            if (item.isActive) {
-                Spacer(Modifier.height(10.dp))
-                LinearProgressIndicator(
-                    progress = { item.progress.coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                )
-                Spacer(Modifier.height(6.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(
-                        text = "${(item.progress * 100).toInt()}%  ${item.bytesTransferred / 1024}KB/${item.fileSize / 1024}KB",
-                        style = AppTypography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            enabled = enabled,
+            singleLine = singleLine,
+            maxLines = if (singleLine) 1 else 4,
+            textStyle = PrismType.Body.copy(color = if (enabled) colors.onSurface else colors.onSurface.copy(alpha = 0.5f)),
+            cursorBrush = SolidColor(colors.primary),
+            modifier = Modifier.fillMaxWidth(),
+            decorationBox = { inner ->
+                Box {
+                    if (value.isEmpty()) {
                         Text(
-                            text = "${item.formattedSpeed}",
-                            style = AppTypography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        if (onCancel != null) {
-                            Text(
-                                text = "取消",
-                                style = AppTypography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                                color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.clickable { onCancel() },
-                            )
-                        }
-                    }
-                }
-            } else {
-                Spacer(Modifier.height(6.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(
-                        text = formatTimestamp(item.startTime),
-                        style = AppTypography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (onOpen != null && item.status == TransferStatus.COMPLETED) {
-                        Text(
-                            text = "打开",
-                            style = AppTypography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.clickable { onOpen() },
-                        )
-                    }
-                    if (item.errorMessage != null) {
-                        Text(
-                            text = item.errorMessage,
-                            style = AppTypography.labelSmall,
-                            color = MaterialTheme.colorScheme.error,
+                            text = placeholder,
+                            style = PrismType.Body,
+                            color = colors.onSurfaceVariant.copy(alpha = 0.7f),
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.width(160.dp),
                         )
                     }
+                    inner()
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun StatusBadge(status: TransferStatus) {
-    val (label, color) = when (status) {
-        TransferStatus.PENDING -> "等待中" to MaterialTheme.colorScheme.outline
-        TransferStatus.CONNECTING -> "连接中" to MaterialTheme.colorScheme.primary
-        TransferStatus.WAITING_ACCEPT -> "待确认" to Color(0xFFE65100)
-        TransferStatus.TRANSFERRING -> "传输中" to MaterialTheme.colorScheme.primary
-        TransferStatus.COMPLETED -> "已完成" to Color(0xFF2E7D32)
-        TransferStatus.FAILED -> "失败" to MaterialTheme.colorScheme.error
-        TransferStatus.CANCELLED -> "已取消" to MaterialTheme.colorScheme.outline
-    }
-    Surface(color = color.copy(alpha = 0.12f), shape = AppShapes.small) {
-        Text(
-            text = label,
-            style = AppTypography.labelSmall.copy(fontWeight = FontWeight.Medium),
-            color = color,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            },
         )
     }
 }
 
-// ------------------------------------------------------------------ 空状态
-
+/** 一个列表的底部留白：让最后一行能滚出浮动 Dock 的遮挡。 */
 @Composable
-fun EmptyHint(
-    icon: ImageVector,
-    title: String,
-    subtitle: String? = null,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier.fillMaxWidth().padding(vertical = 48.dp, horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(56.dp))
-        Spacer(Modifier.height(12.dp))
-        Text(title, style = AppTypography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (subtitle != null) {
-            Spacer(Modifier.height(4.dp))
-            Text(subtitle, style = AppTypography.bodySmall, color = MaterialTheme.colorScheme.outline)
-        }
-    }
-}
+fun dockBottomPadding(): Dp =
+    PrismMetrics.dockHeight + PrismMetrics.dockEdgeMargin + 16.dp +
+        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-// ------------------------------------------------------------------ 工具
+// ---------------------------------------------------------------- 图标与文案
 
-fun deviceTypeIcon(type: DeviceType): ImageVector = when (type) {
+fun deviceIcon(type: DeviceType): ImageVector = when (type) {
     DeviceType.PHONE -> Icons.Filled.PhoneAndroid
     DeviceType.TABLET -> Icons.Filled.Tablet
     DeviceType.DESKTOP -> Icons.Filled.Computer
     DeviceType.LAPTOP -> Icons.Filled.Laptop
-    DeviceType.UNKNOWN -> Icons.Filled.Devices
+    DeviceType.UNKNOWN -> Icons.Filled.DevicesOther
 }
 
 fun deviceTypeLabel(type: DeviceType): String = when (type) {
@@ -328,9 +288,6 @@ fun deviceTypeLabel(type: DeviceType): String = when (type) {
     DeviceType.UNKNOWN -> "未知设备"
 }
 
-private fun directionLabel(direction: TransferDirection): String =
-    if (direction == TransferDirection.SEND) "发送" else "接收"
-
 fun fileIcon(mimeType: String?): ImageVector = when {
     mimeType == null -> Icons.Filled.InsertDriveFile
     mimeType.startsWith("image/") -> Icons.Filled.Image
@@ -340,5 +297,37 @@ fun fileIcon(mimeType: String?): ImageVector = when {
     else -> Icons.Filled.InsertDriveFile
 }
 
-private val timeFormatter = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault())
-fun formatTimestamp(ts: Long): String = timeFormatter.format(Date(ts))
+/** 行首的设备字形：24 dp，主色，无底块。 */
+@Composable
+fun DeviceGlyph(type: DeviceType, modifier: Modifier = Modifier) {
+    val colors = LocalPrismColors.current
+    Icon(
+        imageVector = deviceIcon(type),
+        contentDescription = null,
+        tint = colors.primary,
+        modifier = modifier.size(24.dp),
+    )
+}
+
+// ---------------------------------------------------------------- 时间与大小
+
+private val stampFormat = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault())
+
+fun formatTimestamp(ts: Long): String = stampFormat.format(Date(ts))
+
+fun formatRelative(ts: Long): String {
+    val diff = System.currentTimeMillis() - ts
+    return when {
+        diff < 60_000 -> "刚刚"
+        diff < 3_600_000 -> "${diff / 60_000} 分钟前"
+        diff < 86_400_000 -> "${diff / 3_600_000} 小时前"
+        else -> stampFormat.format(Date(ts))
+    }
+}
+
+fun formatSize(bytes: Long): String = when {
+    bytes < 1024 -> "$bytes B"
+    bytes < 1024 * 1024 -> String.format(Locale.US, "%.1f KB", bytes / 1024.0)
+    bytes < 1024L * 1024 * 1024 -> String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024))
+    else -> String.format(Locale.US, "%.1f GB", bytes / (1024.0 * 1024 * 1024))
+}

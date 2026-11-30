@@ -20,8 +20,8 @@ android {
         applicationId = "com.filetransfer.coui"
         minSdk = 26
         targetSdk = 37
-        versionCode = 6
-        versionName = "1.3.0"
+        versionCode = 9
+        versionName = "1.4.0-prism"
         vectorDrawables.useSupportLibrary = true
     }
 
@@ -90,9 +90,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
 
-    // Liquid Glass
-    implementation("io.github.kyant0:backdrop:2.0.1")
-    implementation("io.github.kyant0:shapes:1.2.1")
+    // ---- 设计系统：prism（FlClash prism_ui 的 Compose 实现，见 /workspace/prism-compose）----
+    implementation(project(":prism"))
 
     implementation("com.jakewharton.timber:timber:5.0.1")
 

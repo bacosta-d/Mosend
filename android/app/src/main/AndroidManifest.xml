@@ -8,6 +8,9 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- connectedDevice 类型前台服务的资格权限（与 CHANGE_WIFI_MULTICAST_STATE 同属清单） -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
 
     <!-- 附近设备 / 位置（部分 Android 版本用 Wi-Fi/附近设备发现需要） -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -30,7 +33,7 @@
 
     <!-- 前台服务 -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
@@ -68,11 +71,15 @@
             </intent-filter>
         </activity>
 
-        <!-- 前台常驻服务：后台持续发现与接收 -->
+        <!-- 前台常驻服务：后台持续发现与接收。
+             类型必须是 connectedDevice 而不是 dataSync：
+             dataSync 在 Android 15+ 每 24 小时只有 6 小时配额，常驻待命必然超时，
+             超时后不当场退出前台会被系统抛 ForegroundServiceDidNotStopInTimeException 杀进程；
+             connectedDevice 用于"与外部设备（局域网对端）保持连接"，没有时长限制。 -->
         <service
             android:name=".service.TransferForegroundService"
             android:exported="false"
-            android:foregroundServiceType="dataSync" />
+            android:foregroundServiceType="connectedDevice" />
 
         <!-- 打开已接收文件时使用的 FileProvider -->
         <provider

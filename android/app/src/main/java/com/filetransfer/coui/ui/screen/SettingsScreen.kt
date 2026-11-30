@@ -1,72 +1,86 @@
 package com.filetransfer.coui.ui.screen
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.Devices
+import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.filetransfer.coui.BuildConfig
 import com.filetransfer.coui.settings.SettingsStore
 import com.filetransfer.coui.transfer.TransferStore
-import com.filetransfer.coui.ui.glass.GlassDialog
-import com.filetransfer.coui.ui.glass.GlassTopBar
-import com.filetransfer.coui.ui.glass.glassLite
-import kotlinx.coroutines.launch
+import com.filetransfer.coui.ui.accentLabel
+import com.filetransfer.coui.ui.themeModeLabel
+import com.filetransfer.coui.ui.components.MxTextField
+import com.filetransfer.coui.ui.components.dockBottomPadding
+import io.github.prism.ui.LocalPrismColors
+import io.github.prism.ui.PrismAlert
+import io.github.prism.ui.PrismButton
+import io.github.prism.ui.PrismListFooter
+import io.github.prism.ui.PrismListGroup
+import io.github.prism.ui.PrismListRow
+import io.github.prism.ui.PrismGlyphs
+import io.github.prism.ui.PrismModalSheet
+import io.github.prism.ui.PrismPressSurface
+import io.github.prism.ui.PrismScaffold
+import io.github.prism.ui.PrismSectionHeader
+import io.github.prism.ui.PrismToggleRow
+import io.github.prism.ui.PrismTonalButton
+import io.github.prism.ui.PrismType
+import io.github.prism.ui.PrismValueRow
+import io.github.prism.ui.prismColors
 
-@OptIn(ExperimentalMaterial3Api::class)
+private const val REPO_URL = "https://github.com/bacosta-d/Mosend"
+
 @Composable
-fun SettingsScreen(
-    modifier: Modifier = Modifier,
-    onBack: () -> Unit,
-) {
+fun SettingsScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val settings = SettingsStore.get()
-    val store = TransferStore.get()
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
+    val settings = remember { SettingsStore.get() }
+    val store = remember { TransferStore.get() }
+    val colors = prismColors()
 
     val deviceName by settings.deviceNameFlow.collectAsStateWithLifecycle()
     val autoAccept by settings.autoAcceptFlow.collectAsStateWithLifecycle()
     val treeUri by settings.downloadTreeUriFlow.collectAsStateWithLifecycle()
+    val accent by settings.accentFlow.collectAsStateWithLifecycle()
+    val themeMode by settings.themeModeFlow.collectAsStateWithLifecycle()
 
-    var showNameDialog by remember { mutableStateOf(false) }
+    var showNameSheet by remember { mutableStateOf(false) }
+    var showThemeSheet by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf<String?>(null) }
 
     val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
@@ -75,129 +89,271 @@ fun SettingsScreen(
                 context.contentResolver.takePersistableUriPermission(uri, flags)
             }.isSuccess
             settings.updateDownloadTreeUri(uri.toString())
-            scope.launch {
-                snackbar.showSnackbar(if (ok) "已设置保存目录" else "目录已设置（授权可能受限）")
-            }
+            notice = if (ok) "已设置保存目录" else "目录已设置，但系统未授予持久权限"
         }
     }
 
-    Scaffold(
-        modifier = modifier,
-        containerColor = Color.Transparent,
-        snackbarHost = { SnackbarHost(snackbar) },
-        topBar = {
-            GlassTopBar(
-                title = "设置",
-                navigation = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-                    }
-                },
-            )
-        },
-    ) { padding ->
+    PrismScaffold(modifier = modifier, title = "设置") { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                top = padding.calculateTopPadding(),
+                bottom = dockBottomPadding(),
+            ),
         ) {
-            item { SectionTitle("本机") }
+            item { PrismSectionHeader(title = "本机", first = true) }
             item {
-                SettingCard {
-                    SettingRow(
+                PrismListGroup {
+                    PrismValueRow(
                         title = "设备名称",
-                        subtitle = deviceName,
-                        onClick = { showNameDialog = true },
+                        value = deviceName,
+                        leading = { SettingGlyph(Icons.Filled.Devices, colors.primary) },
+                        showDivider = true,
+                        onClick = { showNameSheet = true },
                     )
-                    SettingRow(
+                    PrismValueRow(
                         title = "设备 ID",
-                        subtitle = settings.deviceId,
+                        value = settings.deviceId,
+                        leading = { SettingGlyph(Icons.Filled.Fingerprint, colors.onSurfaceVariant) },
                     )
                 }
             }
+            item { PrismListFooter("设备 ID 在同一网络内标识本机，重装应用会生成新的 ID。") }
 
-            item { SectionTitle("传输") }
+            item { PrismSectionHeader(title = "界面") }
             item {
-                SettingCard {
-                    SettingRow(
-                        title = "自动接受",
-                        subtitle = "来自任意设备的文件直接接收",
+                PrismListGroup {
+                    PrismValueRow(
+                        title = "主题模式",
+                        value = themeModeLabel(themeMode),
+                        showDivider = true,
+                        onClick = { showThemeSheet = true },
+                    )
+                    PrismListRow(
+                        title = "主题色",
+                        subtitle = accentLabel(accent),
                         trailing = {
-                            Switch(checked = autoAccept, onCheckedChange = { settings.updateAutoAccept(it) })
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                ACCENT_OPTIONS.forEach { option ->
+                                    AccentDot(
+                                        color = option.color,
+                                        selected = accent == option.key,
+                                        onClick = { settings.updateAccent(option.key) },
+                                    )
+                                }
+                            }
                         },
                     )
-                    SettingRow(
+                }
+            }
+            item { PrismListFooter("主题色只换主色与选中态，表面层级和状态色不跟着变。") }
+
+            item { PrismSectionHeader(title = "传输") }
+            item {
+                PrismListGroup {
+                    PrismToggleRow(
+                        title = "自动接受",
+                        subtitle = "直接接收对方发来的文件，不再逐次确认",
+                        checked = autoAccept,
+                        onCheckedChange = { settings.updateAutoAccept(it) },
+                        leading = { SettingGlyph(Icons.Filled.Download, colors.primary) },
+                        showDivider = true,
+                    )
+                    PrismValueRow(
                         title = "保存目录",
-                        subtitle = folderLabel(treeUri) ?: "应用私有 Download 目录",
+                        value = folderLabel(treeUri) ?: "应用私有 Download",
+                        leading = { SettingGlyph(Icons.Filled.FolderOpen, colors.primary) },
+                        showDivider = treeUri.isNotBlank(),
                         onClick = { pickFolder.launch(null) },
                     )
                     if (treeUri.isNotBlank()) {
-                        SettingRow(
+                        PrismListRow(
                             title = "恢复默认目录",
                             subtitle = "改回应用私有 Download 目录",
+                            leading = { SettingGlyph(Icons.Filled.Restore, colors.onSurfaceVariant) },
+                            showDivider = true,
                             onClick = {
                                 settings.updateDownloadTreeUri("")
-                                scope.launch { snackbar.showSnackbar("已恢复默认保存目录") }
+                                notice = "已恢复默认保存目录"
                             },
                         )
                     }
-                    SettingRow(
+                    PrismListRow(
                         title = "清空传输历史",
-                        subtitle = "删除已完成/失败/取消的记录",
+                        subtitle = "删除已完成、失败与取消的记录",
+                        leading = { SettingGlyph(Icons.Filled.DeleteSweep, colors.destructive) },
                         onClick = {
                             store.clearHistory()
-                            scope.launch { snackbar.showSnackbar("已清空传输历史") }
+                            notice = "已清空传输历史"
                         },
                     )
                 }
             }
+            item { PrismListFooter("接收的文件会先写入保存目录，再登记到系统媒体库。") }
 
-            item { SectionTitle("关于") }
+            item { PrismSectionHeader(title = "关于") }
             item {
-                SettingCard {
-                    SettingRow("版本", com.filetransfer.coui.BuildConfig.VERSION_NAME)
-                    SettingRow(
+                PrismListGroup {
+                    PrismListRow(
+                        title = "版本",
+                        trailing = {
+                            Text(
+                                text = BuildConfig.VERSION_NAME,
+                                style = PrismType.Body,
+                                color = colors.onSurfaceVariant,
+                            )
+                        },
+                        showDivider = true,
+                    )
+                    PrismValueRow(
                         title = "开源仓库",
-                        subtitle = "github.com/bacosta-d/Mosend",
+                        value = "GitHub",
+                        showDivider = true,
                         onClick = { openUrl(context, REPO_URL) },
                     )
-                    SettingRow("作者", "酷安@赵信金")
-                    SettingRow("协议", "局域网 UDP 发现 + TCP 直传")
+                    PrismListRow(
+                        title = "作者",
+                        trailing = {
+                            Text(
+                                text = "酷安@赵信金",
+                                style = PrismType.Body,
+                                color = colors.onSurfaceVariant,
+                            )
+                        },
+                        showDivider = true,
+                    )
+                    PrismListRow(
+                        title = "协议",
+                        subtitle = "局域网 UDP 发现 + TCP 直传，无账号无云端",
+                    )
+                }
+            }
+            item { PrismListFooter("Mosend · 手机与电脑在同一 Wi-Fi 下互传文件") }
+        }
+    }
+
+    if (showThemeSheet) {
+        PrismModalSheet(
+            onDismissRequest = { showThemeSheet = false },
+            skipPartiallyExpanded = true,
+        ) {
+            Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                Text(
+                    text = "主题模式",
+                    style = PrismType.Footnote,
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 16.dp, bottom = 8.dp),
+                )
+                PrismListGroup {
+                    THEME_MODES.forEachIndexed { index, mode ->
+                        PrismListRow(
+                            title = themeModeLabel(mode),
+                            showDivider = index != THEME_MODES.lastIndex,
+                            onClick = {
+                                settings.updateThemeMode(mode)
+                                showThemeSheet = false
+                            },
+                            trailing = {
+                                if (themeMode == mode) {
+                                    PrismGlyphs.Check(color = colors.primary, size = 18.dp)
+                                }
+                            },
+                        )
+                    }
                 }
             }
         }
     }
 
-    if (showNameDialog) {
+    if (showNameSheet) {
         var input by remember { mutableStateOf(deviceName) }
-        GlassDialog(
-            onDismissRequest = { showNameDialog = false },
-            title = "修改设备名称",
-            dismissText = "取消",
-            confirmText = "保存",
-            onConfirm = {
-                settings.updateDeviceName(input)
-                showNameDialog = false
-            },
-            content = {
-                OutlinedTextField(
+        PrismModalSheet(
+            onDismissRequest = { showNameSheet = false },
+            skipPartiallyExpanded = true,
+        ) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Text(
+                    text = "设备名称",
+                    style = PrismType.Headline,
+                    color = colors.onSurface,
+                )
+                Spacer(Modifier.height(12.dp))
+                MxTextField(
                     value = input,
                     onValueChange = { input = it },
-                    singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
+                    placeholder = "其他设备看到的名称",
                 )
-            },
+                Spacer(Modifier.height(16.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
+                ) {
+                    PrismTonalButton(text = "取消", onClick = { showNameSheet = false })
+                    PrismButton(
+                        text = "保存",
+                        enabled = input.isNotBlank(),
+                        onClick = {
+                            settings.updateDeviceName(input)
+                            showNameSheet = false
+                        },
+                    )
+                }
+            }
+        }
+    }
+
+    notice?.let { message ->
+        PrismAlert(
+            title = "提示",
+            message = message,
+            onDismiss = { notice = null },
+            confirmText = "好",
         )
     }
 }
 
-private const val REPO_URL = "https://github.com/bacosta-d/Mosend"
+private val THEME_MODES = listOf("system", "dark", "light")
 
-private fun openUrl(context: android.content.Context, url: String) {
+private data class AccentOption(val key: String, val color: Color)
+
+private val ACCENT_OPTIONS = listOf(
+    AccentOption("blue", Color(0xFF007AFF)),
+    AccentOption("purple", Color(0xFFCB30E0)),
+    AccentOption("pink", Color(0xFFFF2D55)),
+    AccentOption("green", Color(0xFF34C759)),
+)
+
+/** 一颗色点：选中打白勾，跟 ADM 的主题色一行一致。 */
+@Composable
+private fun AccentDot(color: Color, selected: Boolean, onClick: () -> Unit) {
+    PrismPressSurface(
+        shape = CircleShape,
+        modifier = Modifier.size(28.dp),
+        fill = color,
+        delay = false,
+        onClick = onClick,
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            if (selected) PrismGlyphs.Check(color = Color.White, size = 15.dp)
+        }
+    }
+}
+
+@Composable
+private fun SettingGlyph(icon: ImageVector, tint: Color) {
+    Icon(
+        imageVector = icon,
+        contentDescription = null,
+        tint = tint,
+        modifier = Modifier.size(20.dp),
+    )
+}
+
+private fun openUrl(context: Context, url: String) {
     runCatching {
         context.startActivity(
-            android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
-                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         )
     }
 }
@@ -214,53 +370,4 @@ private fun folderLabel(treeUri: String): String? {
         } else raw
         if (name.isBlank()) "所选目录" else name
     }.getOrNull() ?: "所选目录"
-}
-
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp, start = 4.dp),
-    )
-}
-
-@Composable
-private fun SettingCard(content: @Composable () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth().glassLite(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-    ) {
-        Column(modifier = Modifier.padding(vertical = 4.dp)) { content() }
-    }
-}
-
-@Composable
-private fun SettingRow(
-    title: String,
-    subtitle: String? = null,
-    onClick: (() -> Unit)? = null,
-    trailing: @Composable (() -> Unit)? = null,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-            if (subtitle != null) {
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        if (trailing != null) {
-            trailing()
-        } else if (onClick != null) {
-            Text("›", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.outline)
-        }
-    }
 }

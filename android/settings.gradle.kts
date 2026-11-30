@@ -18,3 +18,7 @@ dependencyResolutionManagement {
 }
 rootProject.name = "Mosend"
 include(":app")
+
+// prism 设计系统库模块（源码在 /workspace/prism-compose/prism，与 adm-coui 共用同一份）
+include(":prism")
+project(":prism").projectDir = file("../prism-compose/prism")

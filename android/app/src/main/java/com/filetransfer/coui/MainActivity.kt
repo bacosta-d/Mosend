@@ -1,32 +1,17 @@
 package com.filetransfer.coui
 
 import android.Manifest
-import android.app.Activity
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
-import com.filetransfer.coui.ui.components.PendingTransferHost
-import com.filetransfer.coui.ui.glass.GlassBackground
-import com.filetransfer.coui.ui.glass.LocalGlassBackdrop
-import com.filetransfer.coui.ui.glass.rememberMosendBackdrop
-import com.filetransfer.coui.ui.navigation.AppNavHost
-import com.filetransfer.coui.ui.navigation.rememberAppNavController
-import com.filetransfer.coui.ui.theme.FileTransferTheme
+import com.filetransfer.coui.service.TransferForegroundService
+import com.filetransfer.coui.ui.AppRoot
 import timber.log.Timber
 
 class MainActivity : ComponentActivity() {
@@ -41,37 +26,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // prism 按页面自己画系统栏后面的区域，窗口不再自己留白
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent {
-            FileTransferTheme {
-                MaterialTheme {
-                    val dark = isSystemInDarkTheme()
-                    val view = LocalView.current
-                    SideEffect {
-                        val window = (view.context as? Activity)?.window ?: return@SideEffect
-                        WindowCompat.getInsetsController(window, view).apply {
-                            isAppearanceLightStatusBars = !dark
-                            isAppearanceLightNavigationBars = !dark
-                        }
-                    }
-                    val backdrop = rememberMosendBackdrop()
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        GlassBackground(modifier = Modifier.fillMaxSize(), backdrop = backdrop)
-                        CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
-                            Surface(
-                                modifier = Modifier.fillMaxSize(),
-                                color = Color.Transparent,
-                                contentColor = MaterialTheme.colorScheme.onBackground,
-                            ) {
-                                val navController = rememberAppNavController()
-                                Box(Modifier.fillMaxSize()) {
-                                    AppNavHost(navController)
-                                    PendingTransferHost()
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            // 主题（含主题色 / 明暗 / 系统栏图标）在 AppRoot 里收口
+            AppRoot()
         }
         startForegroundServiceSafely()
         requestRuntimePermissions()
@@ -79,7 +38,7 @@ class MainActivity : ComponentActivity() {
 
     private fun startForegroundServiceSafely() {
         try {
-            val intent = android.content.Intent(this, com.filetransfer.coui.service.TransferForegroundService::class.java)
+            val intent = Intent(this, TransferForegroundService::class.java)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 startForegroundService(intent)
             } else {
