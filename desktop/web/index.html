@@ -75,6 +75,14 @@
   .attach:hover{background:#39404f}
   input[type=file]{display:none}
   @media(max-width:760px){#sidebar{width:220px}}
+
+  /* drag & drop overlay */
+  #dropOverlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,12,24,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);z-index:9999;pointer-events:none}
+  #dropOverlay.show{display:flex}
+  .drop-box{width:min(520px,80vw);padding:40px 32px;border-radius:28px;border:1px solid rgba(255,255,255,.5);background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,.06));box-shadow:0 24px 80px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.55);text-align:center;color:#fff}
+  .drop-icon{font-size:56px;line-height:1;margin-bottom:12px;color:#fff}
+  .drop-title{font-size:22px;font-weight:700;letter-spacing:.5px}
+  .drop-sub{margin-top:8px;font-size:13px;color:rgba(255,255,255,.75)}
 </style>
 </head>
 <body>
@@ -109,10 +117,17 @@
     <div id="composer">
       <label class="attach" for="fileInput" title="发送文件">＋</label>
       <input type="file" id="fileInput" multiple>
-      <textarea id="input" placeholder="输入消息，Enter 发送，Shift+Enter 换行"></textarea>
+      <textarea id="input" placeholder="输入消息，Enter 发送；也可直接拖入文件"></textarea>
       <button id="btnSend">发送</button>
     </div>
   </main>
+</div>
+<div id="dropOverlay">
+  <div class="drop-box">
+    <div class="drop-icon">⇩</div>
+    <div class="drop-title">松开发送文件</div>
+    <div class="drop-sub" id="dropTarget">发送到当前会话</div>
+  </div>
 </div>
 <script>
 const $ = s => document.querySelector(s);
@@ -264,7 +279,109 @@ async function sendText(){
   ta.value = '';
   await fetch('/api/send_text', {method:'POST', headers:{'Content-Type':'application/json'},
     body: JSON.stringify({deviceId: dev.id, text})});
-  lastMsgCount = -1; fetchState();
+  lastMsgCount = -1; 
+/* ---------------- 拖入文件发送 ---------------- */
+const dropOverlay = document.getElementById('dropOverlay');
+const dropTargetLabel = document.getElementById('dropTarget');
+let dragDepth = 0;
+
+function isFileDrag(e){
+  const types = e?.dataTransfer?.types;
+  if(!types) return false;
+  return Array.from(types).includes('Files');
+}
+function showDropOverlay(){
+  const dev = curDevice();
+  dropTargetLabel.textContent = dev ? ('发送到 ' + (dev.name || dev.id)) : '拖入后自动选择在线设备';
+  dropOverlay.classList.add('show');
+}
+function hideDropOverlay(){
+  dragDepth = 0;
+  dropOverlay.classList.remove('show');
+}
+function readEntry(entry){
+  return new Promise((resolve)=>{
+    if(!entry) return resolve([]);
+    if(entry.isFile){
+      entry.file((f)=>resolve([f]), ()=>resolve([]));
+      return;
+    }
+    if(entry.isDirectory){
+      const reader = entry.createReader();
+      const all = [];
+      const readBatch = ()=>{
+        reader.readEntries(async (entries)=>{
+          if(!entries || !entries.length){ resolve(all); return; }
+          for(const en of entries){
+            const sub = await readEntry(en);
+            for(const f of sub) all.push(f);
+          }
+          readBatch();
+        }, ()=>resolve(all));
+      };
+      readBatch();
+      return;
+    }
+    resolve([]);
+  });
+}
+async function collectDroppedFiles(dataTransfer){
+  const items = dataTransfer?.items;
+  if(items && items.length && items[0].webkitGetAsEntry){
+    const out = [];
+    for(const it of Array.from(items)){
+      const entry = it.webkitGetAsEntry?.();
+      if(entry){
+        const files = await readEntry(entry);
+        for(const f of files) out.push(f);
+      }
+    }
+    if(out.length) return out;
+  }
+  return Array.from(dataTransfer?.files || []);
+}
+
+window.addEventListener('dragenter', (e)=>{
+  if(!isFileDrag(e)) return;
+  e.preventDefault();
+  dragDepth++;
+  showDropOverlay();
+});
+window.addEventListener('dragover', (e)=>{
+  if(!isFileDrag(e)) return;
+  e.preventDefault();
+  try{ e.dataTransfer.dropEffect = 'copy'; }catch(_){}
+});
+window.addEventListener('dragleave', (e)=>{
+  if(!isFileDrag(e)) return;
+  dragDepth = Math.max(0, dragDepth - 1);
+  if(dragDepth === 0) hideDropOverlay();
+});
+window.addEventListener('drop', async (e)=>{
+  if(!isFileDrag(e)) return;
+  e.preventDefault();
+  hideDropOverlay();
+  let dev = curDevice();
+  if(!dev){
+    dev = (state.devices || []).find(d=>d.online) || null;
+    if(dev){
+      selected = dev.id;
+      localStorage.setItem('ft.selected', selected);
+      lastMsgCount = -1;
+      render();
+    }
+  }
+  if(!dev){ alert('请先选择一台在线设备'); return; }
+  try{
+    const files = await collectDroppedFiles(e.dataTransfer);
+    if(files.length) await sendFiles(files);
+  }catch(err){
+    console.error('drop failed', err);
+    alert('发送失败：' + err);
+  }
+});
+
+fetchState();
 }
 
 async function sendFiles(files){
