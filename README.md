@@ -5,6 +5,12 @@
 
 局域网聊天式文件互传：**Android ↔ Android / Android ↔ Windows**，同一 Wi-Fi 下自动发现、直接传输，无需账号与云端。
 
+## 截图
+
+<img src="docs/screenshots/chats.jpg" width="320" alt="Mosend 会话列表：prism 设计系统，一个会话一张卡，行首是设备类型字形">
+
+会话列表：一个会话一张卡，行首设备字形（手机 / 平板 / 电脑 / 笔记本），标题 17/22 半粗、预览 13/18 常规，底部浮动 Dock 切换会话 / 传输 / 设置。
+
 ## 下载
 
 前往 [Releases](https://github.com/bacosta-d/Mosend/releases/latest) 获取：
