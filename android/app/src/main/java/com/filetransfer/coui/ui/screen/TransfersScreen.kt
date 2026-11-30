@@ -28,6 +28,7 @@ import com.filetransfer.coui.transfer.TransferStore
 import com.filetransfer.coui.ui.components.MxAction
 import com.filetransfer.coui.ui.components.MxProgress
 import com.filetransfer.coui.ui.components.MxRow
+import com.filetransfer.coui.ui.components.MxType
 import com.filetransfer.coui.ui.components.dockBottomPadding
 import com.filetransfer.coui.ui.components.fileIcon
 import com.filetransfer.coui.ui.components.formatRelative
@@ -93,7 +94,7 @@ fun TransfersScreen(modifier: Modifier = Modifier) {
             ),
         ) {
             if (active.isNotEmpty()) {
-                item { PrismSectionHeader(title = "进行中", first = true) }
+                item { PrismSectionHeader(title = "进行中", titleStyle = MxType.SecondaryEmphasized, first = true) }
                 item {
                     PrismListGroup {
                         active.forEachIndexed { index, item ->
@@ -107,7 +108,7 @@ fun TransfersScreen(modifier: Modifier = Modifier) {
                 }
             }
             if (finished.isNotEmpty()) {
-                item { PrismSectionHeader(title = "已完成", first = active.isEmpty()) }
+                item { PrismSectionHeader(title = "已完成", titleStyle = MxType.SecondaryEmphasized, first = active.isEmpty()) }
                 item {
                     PrismListGroup {
                         finished.forEachIndexed { index, item ->
@@ -174,9 +175,10 @@ private fun TransferRow(
         subtitle = detail,
         leading = {
             Icon(
+                // 文件类型字形是次要信息：中性灰，状态由行尾短词和进度条表达
                 imageVector = fileIcon(item.mimeType),
                 contentDescription = null,
-                tint = statusColor,
+                tint = colors.onSurfaceVariant,
                 modifier = Modifier.size(24.dp),
             )
         },
@@ -207,7 +209,7 @@ private fun TransferRow(
                 }
                 else -> Text(
                     text = statusLabel(item.status),
-                    style = io.github.prism.ui.PrismType.Caption2,
+                    style = MxType.Meta,
                     color = statusColor,
                 )
             }

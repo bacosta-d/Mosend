@@ -104,6 +104,12 @@ class TransferStore private constructor(context: Context) {
         persistAsync()
     }
 
+    /** 删除某设备的会话记录；进行中的传输保留，避免把正在传的任务一起抹掉。 */
+    fun removeByDevice(deviceId: String) {
+        _transfers.update { list -> list.filterNot { it.deviceId == deviceId && !it.isActive } }
+        persistAsync()
+    }
+
     fun remove(id: String) {
         _transfers.update { list -> list.filterNot { it.id == id } }
         persistAsync()

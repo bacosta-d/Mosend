@@ -7,9 +7,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChatBubbleOutline
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -113,7 +113,7 @@ private fun RootContent() {
         listOf(
             PrismDockItem(label = "会话") { selected ->
                 Icon(
-                    imageVector = Icons.Filled.ChatBubbleOutline,
+                    imageVector = Icons.Outlined.ChatBubbleOutline,
                     contentDescription = null,
                     tint = if (selected) colors.primary else colors.onSurfaceVariant,
                     modifier = Modifier.fillMaxSize(),
@@ -121,7 +121,7 @@ private fun RootContent() {
             },
             PrismDockItem(label = "传输") { selected ->
                 Icon(
-                    imageVector = Icons.Filled.SwapVert,
+                    imageVector = Icons.Outlined.SwapVert,
                     contentDescription = null,
                     tint = if (selected) colors.primary else colors.onSurfaceVariant,
                     modifier = Modifier.fillMaxSize(),
@@ -129,7 +129,7 @@ private fun RootContent() {
             },
             PrismDockItem(label = "设置") { selected ->
                 Icon(
-                    imageVector = Icons.Filled.Settings,
+                    imageVector = Icons.Outlined.Settings,
                     contentDescription = null,
                     tint = if (selected) colors.primary else colors.onSurfaceVariant,
                     modifier = Modifier.fillMaxSize(),

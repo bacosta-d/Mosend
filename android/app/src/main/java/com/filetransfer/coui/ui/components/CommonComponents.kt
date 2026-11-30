@@ -21,16 +21,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AudioFile
-import androidx.compose.material.icons.filled.Computer
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.DevicesOther
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.InsertDriveFile
-import androidx.compose.material.icons.filled.Laptop
-import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.material.icons.filled.Tablet
-import androidx.compose.material.icons.filled.VideoFile
+import androidx.compose.material.icons.outlined.AudioFile
+import androidx.compose.material.icons.outlined.Computer
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.DevicesOther
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.InsertDriveFile
+import androidx.compose.material.icons.outlined.Laptop
+import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.Tablet
+import androidx.compose.material.icons.outlined.VideoFile
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -109,15 +109,16 @@ fun MxRow(
             Column(Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = PrismType.Body,
+                    style = MxType.Primary,
                     color = titleColor ?: colors.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (subtitle != null) {
+                    Spacer(Modifier.height(2.dp))
                     Text(
                         text = subtitle,
-                        style = PrismType.Subheadline,
+                        style = MxType.Secondary,
                         color = subtitleColor ?: colors.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -207,7 +208,7 @@ fun MxAction(
     ) {
         Text(
             text = text,
-            style = PrismType.SubheadlineEmphasized,
+            style = MxType.SecondaryEmphasized,
             color = if (enabled) ink else ink.copy(alpha = 0.38f),
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
         )
@@ -273,11 +274,11 @@ fun dockBottomPadding(): Dp =
 // ---------------------------------------------------------------- 图标与文案
 
 fun deviceIcon(type: DeviceType): ImageVector = when (type) {
-    DeviceType.PHONE -> Icons.Filled.PhoneAndroid
-    DeviceType.TABLET -> Icons.Filled.Tablet
-    DeviceType.DESKTOP -> Icons.Filled.Computer
-    DeviceType.LAPTOP -> Icons.Filled.Laptop
-    DeviceType.UNKNOWN -> Icons.Filled.DevicesOther
+    DeviceType.PHONE -> Icons.Outlined.PhoneAndroid
+    DeviceType.TABLET -> Icons.Outlined.Tablet
+    DeviceType.DESKTOP -> Icons.Outlined.Computer
+    DeviceType.LAPTOP -> Icons.Outlined.Laptop
+    DeviceType.UNKNOWN -> Icons.Outlined.DevicesOther
 }
 
 fun deviceTypeLabel(type: DeviceType): String = when (type) {
@@ -289,22 +290,25 @@ fun deviceTypeLabel(type: DeviceType): String = when (type) {
 }
 
 fun fileIcon(mimeType: String?): ImageVector = when {
-    mimeType == null -> Icons.Filled.InsertDriveFile
-    mimeType.startsWith("image/") -> Icons.Filled.Image
-    mimeType.startsWith("video/") -> Icons.Filled.VideoFile
-    mimeType.startsWith("audio/") -> Icons.Filled.AudioFile
-    mimeType.startsWith("text/") -> Icons.Filled.Description
-    else -> Icons.Filled.InsertDriveFile
+    mimeType == null -> Icons.Outlined.InsertDriveFile
+    mimeType.startsWith("image/") -> Icons.Outlined.Image
+    mimeType.startsWith("video/") -> Icons.Outlined.VideoFile
+    mimeType.startsWith("audio/") -> Icons.Outlined.AudioFile
+    mimeType.startsWith("text/") -> Icons.Outlined.Description
+    else -> Icons.Outlined.InsertDriveFile
 }
 
-/** 行首的设备字形：24 dp，主色，无底块。 */
+/**
+ * 行首的设备字形：24 dp，`onSurfaceVariant` 中性灰，无底块。
+ * 图标是次要信息，不跟主色抢注意力 —— 主色留给选中态和唯一动作。
+ */
 @Composable
 fun DeviceGlyph(type: DeviceType, modifier: Modifier = Modifier) {
     val colors = LocalPrismColors.current
     Icon(
         imageVector = deviceIcon(type),
         contentDescription = null,
-        tint = colors.primary,
+        tint = colors.onSurfaceVariant,
         modifier = modifier.size(24.dp),
     )
 }

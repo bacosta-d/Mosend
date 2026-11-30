@@ -19,6 +19,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -37,11 +39,13 @@ import com.filetransfer.coui.transfer.MessageStore
 import com.filetransfer.coui.settings.SettingsStore
 import com.filetransfer.coui.transfer.TransferStore
 import com.filetransfer.coui.ui.components.DeviceGlyph
+import com.filetransfer.coui.ui.components.MxType
 import com.filetransfer.coui.ui.components.MxDot
 import com.filetransfer.coui.ui.components.dockBottomPadding
 import com.filetransfer.coui.ui.components.formatRelative
 import io.github.prism.ui.ListInset
 import io.github.prism.ui.LocalPrismColors
+import io.github.prism.ui.PrismAlert
 import io.github.prism.ui.PrismBarButton
 import io.github.prism.ui.PrismButton
 import io.github.prism.ui.PrismCard
@@ -140,6 +144,8 @@ fun HomeScreen(
         }
     }
 
+    var deleteTarget by remember { mutableStateOf<ConversationEntry?>(null) }
+
     val online = conversations.filter { it.online }
     val offline = conversations.filterNot { it.online }
     val onlineCount = devices.count { it.isOnline }
@@ -188,19 +194,42 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (online.isNotEmpty()) {
-                item { PrismSectionHeader(title = "在线", caption = "同一 Wi-Fi 下自动发现", first = true) }
+                item { PrismSectionHeader(title = "在线", titleStyle = MxType.SecondaryEmphasized, caption = "同一 Wi-Fi 下自动发现", first = true) }
                 items(online, key = { "online-${it.deviceId}" }) { entry ->
-                    ConversationCard(entry = entry) { onOpenChat(entry.deviceId, entry.name) }
+                    ConversationCard(
+                        entry = entry,
+                        onClick = { onOpenChat(entry.deviceId, entry.name) },
+                        onLongClick = { deleteTarget = entry },
+                    )
                 }
             }
             if (offline.isNotEmpty()) {
-                item { PrismSectionHeader(title = "历史会话", first = online.isEmpty()) }
+                item { PrismSectionHeader(title = "历史会话", titleStyle = MxType.SecondaryEmphasized, first = online.isEmpty()) }
                 items(offline, key = { "offline-${it.deviceId}" }) { entry ->
-                    ConversationCard(entry = entry) { onOpenChat(entry.deviceId, entry.name) }
+                    ConversationCard(
+                        entry = entry,
+                        onClick = { onOpenChat(entry.deviceId, entry.name) },
+                        onLongClick = { deleteTarget = entry },
+                    )
                 }
             }
             item { Spacer(Modifier.height(4.dp)) }
         }
+    }
+
+    deleteTarget?.let { entry ->
+        PrismAlert(
+            title = "删除会话",
+            message = "只删除本机的聊天记录和传输记录，不会删除已接收的文件。在线设备仍会留在列表里。",
+            onDismiss = { deleteTarget = null },
+            confirmText = "删除",
+            destructive = true,
+            onConfirm = {
+                messageStore.clearConversation(entry.deviceId)
+                transferStore.removeByDevice(entry.deviceId)
+                deleteTarget = null
+            },
+        )
     }
 }
 
@@ -212,12 +241,14 @@ fun HomeScreen(
 private fun ConversationCard(
     entry: ConversationEntry,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
 ) {
     val colors = LocalPrismColors.current
     PrismCard(
         modifier = Modifier.padding(horizontal = ListInset.margin()),
         padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         onClick = onClick,
+        onLongClick = onLongClick,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -230,14 +261,15 @@ private fun ConversationCard(
             Column(Modifier.weight(1f)) {
                 Text(
                     text = entry.name,
-                    style = PrismType.Body,
+                    style = MxType.Primary,
                     color = colors.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                Spacer(Modifier.height(2.dp))
                 Text(
                     text = previewOf(entry.lastMessage) ?: "点击开始对话",
-                    style = PrismType.Subheadline,
+                    style = MxType.Secondary,
                     color = colors.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -248,7 +280,7 @@ private fun ConversationCard(
                 if (entry.lastMessage != null) {
                     Text(
                         text = formatRelative(entry.lastMessage.timestamp),
-                        style = PrismType.Caption2,
+                        style = MxType.Meta,
                         color = colors.onSurfaceVariant,
                     )
                 }

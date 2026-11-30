@@ -19,12 +19,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.Devices
-import androidx.compose.material.icons.filled.Fingerprint
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.outlined.DeleteSweep
+import androidx.compose.material.icons.outlined.Devices
+import androidx.compose.material.icons.outlined.Fingerprint
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,6 +45,7 @@ import com.filetransfer.coui.transfer.TransferStore
 import com.filetransfer.coui.ui.accentLabel
 import com.filetransfer.coui.ui.themeModeLabel
 import com.filetransfer.coui.ui.components.MxTextField
+import com.filetransfer.coui.ui.components.MxType
 import com.filetransfer.coui.ui.components.dockBottomPadding
 import io.github.prism.ui.LocalPrismColors
 import io.github.prism.ui.PrismAlert
@@ -101,35 +102,43 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 bottom = dockBottomPadding(),
             ),
         ) {
-            item { PrismSectionHeader(title = "本机", first = true) }
+            item { PrismSectionHeader(title = "本机", titleStyle = MxType.SecondaryEmphasized, first = true) }
             item {
                 PrismListGroup {
                     PrismValueRow(
+                        titleStyle = MxType.Primary,
+                        subtitleStyle = MxType.Secondary,
                         title = "设备名称",
                         value = deviceName,
-                        leading = { SettingGlyph(Icons.Filled.Devices, colors.primary) },
+                        leading = { SettingGlyph(Icons.Outlined.Devices, colors.primary) },
                         showDivider = true,
                         onClick = { showNameSheet = true },
                     )
                     PrismValueRow(
+                        titleStyle = MxType.Primary,
+                        subtitleStyle = MxType.Secondary,
                         title = "设备 ID",
                         value = settings.deviceId,
-                        leading = { SettingGlyph(Icons.Filled.Fingerprint, colors.onSurfaceVariant) },
+                        leading = { SettingGlyph(Icons.Outlined.Fingerprint, colors.onSurfaceVariant) },
                     )
                 }
             }
             item { PrismListFooter("设备 ID 在同一网络内标识本机，重装应用会生成新的 ID。") }
 
-            item { PrismSectionHeader(title = "界面") }
+            item { PrismSectionHeader(title = "界面", titleStyle = MxType.SecondaryEmphasized) }
             item {
                 PrismListGroup {
                     PrismValueRow(
+                        titleStyle = MxType.Primary,
+                        subtitleStyle = MxType.Secondary,
                         title = "主题模式",
                         value = themeModeLabel(themeMode),
                         showDivider = true,
                         onClick = { showThemeSheet = true },
                     )
                     PrismListRow(
+                        titleStyle = MxType.Primary,
+                        subtitleStyle = MxType.Secondary,
                         title = "主题色",
                         subtitle = accentLabel(accent),
                         trailing = {
@@ -148,29 +157,35 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             }
             item { PrismListFooter("主题色只换主色与选中态，表面层级和状态色不跟着变。") }
 
-            item { PrismSectionHeader(title = "传输") }
+            item { PrismSectionHeader(title = "传输", titleStyle = MxType.SecondaryEmphasized) }
             item {
                 PrismListGroup {
                     PrismToggleRow(
+                        titleStyle = MxType.Primary,
+                        subtitleStyle = MxType.Secondary,
                         title = "自动接受",
-                        subtitle = "直接接收对方发来的文件，不再逐次确认",
+                        subtitle = "直接接收对方发来的文件",
                         checked = autoAccept,
                         onCheckedChange = { settings.updateAutoAccept(it) },
-                        leading = { SettingGlyph(Icons.Filled.Download, colors.primary) },
+                        leading = { SettingGlyph(Icons.Outlined.Download, colors.primary) },
                         showDivider = true,
                     )
                     PrismValueRow(
+                        titleStyle = MxType.Primary,
+                        subtitleStyle = MxType.Secondary,
                         title = "保存目录",
                         value = folderLabel(treeUri) ?: "应用私有 Download",
-                        leading = { SettingGlyph(Icons.Filled.FolderOpen, colors.primary) },
+                        leading = { SettingGlyph(Icons.Outlined.FolderOpen, colors.primary) },
                         showDivider = treeUri.isNotBlank(),
                         onClick = { pickFolder.launch(null) },
                     )
                     if (treeUri.isNotBlank()) {
                         PrismListRow(
+                            titleStyle = MxType.Primary,
+                            subtitleStyle = MxType.Secondary,
                             title = "恢复默认目录",
                             subtitle = "改回应用私有 Download 目录",
-                            leading = { SettingGlyph(Icons.Filled.Restore, colors.onSurfaceVariant) },
+                            leading = { SettingGlyph(Icons.Outlined.Restore, colors.onSurfaceVariant) },
                             showDivider = true,
                             onClick = {
                                 settings.updateDownloadTreeUri("")
@@ -179,9 +194,11 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         )
                     }
                     PrismListRow(
+                        titleStyle = MxType.Primary,
+                        subtitleStyle = MxType.Secondary,
                         title = "清空传输历史",
                         subtitle = "删除已完成、失败与取消的记录",
-                        leading = { SettingGlyph(Icons.Filled.DeleteSweep, colors.destructive) },
+                        leading = { SettingGlyph(Icons.Outlined.DeleteSweep, colors.destructive) },
                         onClick = {
                             store.clearHistory()
                             notice = "已清空传输历史"
@@ -191,38 +208,46 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             }
             item { PrismListFooter("接收的文件会先写入保存目录，再登记到系统媒体库。") }
 
-            item { PrismSectionHeader(title = "关于") }
+            item { PrismSectionHeader(title = "关于", titleStyle = MxType.SecondaryEmphasized) }
             item {
                 PrismListGroup {
                     PrismListRow(
+                        titleStyle = MxType.Primary,
+                        subtitleStyle = MxType.Secondary,
                         title = "版本",
                         trailing = {
                             Text(
                                 text = BuildConfig.VERSION_NAME,
-                                style = PrismType.Body,
+                                style = MxType.Secondary,
                                 color = colors.onSurfaceVariant,
                             )
                         },
                         showDivider = true,
                     )
                     PrismValueRow(
+                        titleStyle = MxType.Primary,
+                        subtitleStyle = MxType.Secondary,
                         title = "开源仓库",
                         value = "GitHub",
                         showDivider = true,
                         onClick = { openUrl(context, REPO_URL) },
                     )
                     PrismListRow(
+                        titleStyle = MxType.Primary,
+                        subtitleStyle = MxType.Secondary,
                         title = "作者",
                         trailing = {
                             Text(
                                 text = "酷安@赵信金",
-                                style = PrismType.Body,
+                                style = MxType.Secondary,
                                 color = colors.onSurfaceVariant,
                             )
                         },
                         showDivider = true,
                     )
                     PrismListRow(
+                        titleStyle = MxType.Primary,
+                        subtitleStyle = MxType.Secondary,
                         title = "协议",
                         subtitle = "局域网 UDP 发现 + TCP 直传，无账号无云端",
                     )
@@ -247,6 +272,8 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 PrismListGroup {
                     THEME_MODES.forEachIndexed { index, mode ->
                         PrismListRow(
+                            titleStyle = MxType.Primary,
+                            subtitleStyle = MxType.Secondary,
                             title = themeModeLabel(mode),
                             showDivider = index != THEME_MODES.lastIndex,
                             onClick = {

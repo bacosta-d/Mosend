@@ -43,10 +43,13 @@ ui/
 
 - 分组间距：组与组之间 35 dp（`PrismSectionHeader` 的上边距）；页面第一个分组传 `first = true` 去掉这 35 dp，否则栏下会多出一段空白。
 - 顶栏：72 dp，标题 `PageTitle` 24/30 600，副标题 `Footnote`；右侧刷新是一颗 44 dp 圆底按钮。
+- 会话卡片与传输行的行首字形都用 `onSurfaceVariant` 中性灰（主色只留给选中态与唯一动作），不跟标题抢注意力。
 - 会话卡片：**一个会话一张卡**（不在一张卡里堆多行），卡内一行 —— 24 dp 设备字形（手机 / 平板 / 电脑 / 笔记本 / 未知）+ 名称 + 预览 + 相对时间；在线用 7 dp 绿点，不用文字徽章。设备类型在发现时记进 `device_types`（SharedPreferences），离线后仍按记住的类型出图标。
+- 长按会话卡片 = 删除会话（底部确认：`PrismAlert(destructive)`），删本机聊天记录 + 该设备的传输记录，不动已接收的文件；进行中的传输保留。
+- 字体：`ui/components/MxType.kt` 把 prism 刻度收成四级 —— `Primary` Headline 17/22 **w600**（会话名、文件名、设置项标题）、`Body` 17/22 w400（气泡正文）、`Secondary` Footnote 13/18 w400（预览、详情、副标题）、`Meta` Caption2 11/13 w400（时间、状态词）。分组标题用 `SecondaryEmphasized` 13/18 w600 灰（`PrismSectionHeader(titleStyle=…)`），确保它比行标题小一号。主信息一律比次信息更大更粗，不用 500 这种中间字重。
 - 主题模式：跟随系统 / 深色 / 浅色（设置 →「主题模式」→ 底部选择表，当前项打勾），存 `SettingsStore.themeMode`；`AppRoot` 据此决定 `PrismTheme` 的 `dark`，系统栏图标同步切换。
 - 主题色：设置 → 界面 → 主题色，四颗色点（蓝 / 紫 / 粉 / 绿，选中打白勾），对应 `PrismPalettes` 的 iOSBlue / Purple / Pink / Green，整包调色板实时重绘并落盘，重启保持。
-- 传输行：文件类型字形按状态取色（进行中主色 / 待确认 warning / 失败 error），进行中在文字下加 3 dp 进度条；已完成行的「打开」是行尾 40 dp 圆底图标按钮（`Icons.AutoMirrored.Filled.OpenInNew`，20 dp，主色），不再写文字。
+- 传输行：文件类型字形用中性灰（`onSurfaceVariant`），状态只由行尾短词（失败红、待确认橙）和 3 dp 进度条表达；已完成行的「打开」是行尾 40 dp 圆底图标按钮（`Icons.AutoMirrored.Filled.OpenInNew`，20 dp，主色），不再写文字。
 - 聊天：出站气泡实心 `primary` + `onPrimary` 文字（尾部 6 dp 小圆角），入站气泡取上一级表面；长按弹 `PrismModalSheet` 操作表（复制 / 重发 / 删除），删除确认用 `PrismAlert`（destructive = 系统红）。
 - 设置：`PrismSectionHeader` + `PrismListGroup`，行用 `PrismValueRow` / `PrismToggleRow`；设备改名走 `PrismModalSheet`。
 

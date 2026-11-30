@@ -61,6 +61,7 @@ import com.filetransfer.coui.transfer.TransferEngine
 import com.filetransfer.coui.transfer.TransferStore
 import com.filetransfer.coui.ui.components.MxProgress
 import com.filetransfer.coui.ui.components.MxRow
+import com.filetransfer.coui.ui.components.MxType
 import com.filetransfer.coui.ui.components.MxTextField
 import com.filetransfer.coui.ui.components.fileIcon
 import com.filetransfer.coui.ui.components.formatSize
@@ -426,7 +427,7 @@ private fun MessageBubble(
                 ) {
                     Text(
                         text = formatTime(message.timestamp),
-                        style = PrismType.Caption2,
+                        style = MxType.Meta,
                         color = ink.copy(alpha = 0.7f),
                     )
                     if (isOut) {
@@ -443,7 +444,7 @@ private fun MessageBubble(
                         if (statusText.isNotEmpty()) {
                             Text(
                                 text = statusText,
-                                style = PrismType.Caption2,
+                                style = MxType.Meta,
                                 color = if (transfer?.status == TransferStatus.FAILED || message.status == MessageStatus.FAILED) {
                                     colors.onErrorContainer
                                 } else {
@@ -503,14 +504,14 @@ private fun FileBubbleContent(
         Column(Modifier.weight(1f, fill = false)) {
             Text(
                 text = message.fileName ?: "文件",
-                style = PrismType.SubheadlineEmphasized,
+                style = MxType.Primary,
                 color = ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = detail,
-                style = PrismType.Caption1,
+                style = MxType.Secondary,
                 color = ink.copy(alpha = 0.75f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
