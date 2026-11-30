@@ -110,7 +110,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         subtitleStyle = MxType.Secondary,
                         title = "设备名称",
                         value = deviceName,
-                        leading = { SettingGlyph(Icons.Outlined.Devices, colors.primary) },
+                        leading = { SettingGlyph(Icons.Outlined.Devices) },
                         showDivider = true,
                         onClick = { showNameSheet = true },
                     )
@@ -119,7 +119,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         subtitleStyle = MxType.Secondary,
                         title = "设备 ID",
                         value = settings.deviceId,
-                        leading = { SettingGlyph(Icons.Outlined.Fingerprint, colors.onSurfaceVariant) },
+                        leading = { SettingGlyph(Icons.Outlined.Fingerprint) },
                     )
                 }
             }
@@ -167,7 +167,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         subtitle = "直接接收对方发来的文件",
                         checked = autoAccept,
                         onCheckedChange = { settings.updateAutoAccept(it) },
-                        leading = { SettingGlyph(Icons.Outlined.Download, colors.primary) },
+                        leading = { SettingGlyph(Icons.Outlined.Download) },
                         showDivider = true,
                     )
                     PrismValueRow(
@@ -175,7 +175,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         subtitleStyle = MxType.Secondary,
                         title = "保存目录",
                         value = folderLabel(treeUri) ?: "应用私有 Download",
-                        leading = { SettingGlyph(Icons.Outlined.FolderOpen, colors.primary) },
+                        leading = { SettingGlyph(Icons.Outlined.FolderOpen) },
                         showDivider = treeUri.isNotBlank(),
                         onClick = { pickFolder.launch(null) },
                     )
@@ -185,7 +185,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                             subtitleStyle = MxType.Secondary,
                             title = "恢复默认目录",
                             subtitle = "改回应用私有 Download 目录",
-                            leading = { SettingGlyph(Icons.Outlined.Restore, colors.onSurfaceVariant) },
+                            leading = { SettingGlyph(Icons.Outlined.Restore) },
                             showDivider = true,
                             onClick = {
                                 settings.updateDownloadTreeUri("")
@@ -198,7 +198,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         subtitleStyle = MxType.Secondary,
                         title = "清空传输历史",
                         subtitle = "删除已完成、失败与取消的记录",
-                        leading = { SettingGlyph(Icons.Outlined.DeleteSweep, colors.destructive) },
+                        leading = { SettingGlyph(Icons.Outlined.DeleteSweep) },
                         onClick = {
                             store.clearHistory()
                             notice = "已清空传输历史"
@@ -367,12 +367,13 @@ private fun AccentDot(color: Color, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** 设置行的行首字形：20 dp，`onSurfaceVariant` 中性灰，颜色不参与表达任何状态。 */
 @Composable
-private fun SettingGlyph(icon: ImageVector, tint: Color) {
+private fun SettingGlyph(icon: ImageVector) {
     Icon(
         imageVector = icon,
         contentDescription = null,
-        tint = tint,
+        tint = LocalPrismColors.current.onSurfaceVariant,
         modifier = Modifier.size(20.dp),
     )
 }
